@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>총무팀 · 챗봇 문의 Q&amp;A</title>
+<style>
+  :root{
+    --bg:#F3F1EC;
+    --surface:#FFFFFF;
+    --ink:#20242C;
+    --ink-soft:#5B6270;
+    --accent:#2F6F62;
+    --accent-dark:#234F45;
+    --q-tag:#8A6A1F;
+    --q-bg:#F7EFDC;
+    --a-bg:#E9F2EE;
+    --wait:#B5502F;
+    --border:#E2DED3;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;min-height:100%;}
+  .qa-root{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    background:var(--bg);color:var(--ink);padding:20px 16px 40px;min-height:100vh;line-height:1.5;
+  }
+  .qa-wrap{max-width:760px;margin:0 auto;}
+  .qa-eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-dark);font-weight:700;margin-bottom:6px;}
+  .qa-title{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:0 0 4px;}
+  .qa-sub{font-size:13px;color:var(--ink-soft);margin:0;}
+
+  .qa-conn{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;margin-top:8px;padding:3px 10px;border-radius:20px;background:#EFEDE6;color:var(--ink-soft);}
+  .qa-conn .dot{width:7px;height:7px;border-radius:50%;background:#B5502F;}
+  .qa-conn.live{background:var(--a-bg);color:var(--accent-dark);}
+  .qa-conn.live .dot{background:var(--accent);}
+
+  .qa-tabs{display:flex;gap:6px;margin:18px 0 16px;border-bottom:1px solid var(--border);}
+  .qa-tab{appearance:none;border:none;background:none;cursor:pointer;padding:10px 4px;margin-right:14px;font-size:14px;font-weight:600;color:var(--ink-soft);border-bottom:2px solid transparent;}
+  .qa-tab.active{color:var(--accent-dark);border-bottom-color:var(--accent);}
+
+  .qa-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:14px;}
+
+  .qa-name-row{display:flex;align-items:center;gap:14px;margin-bottom:4px;}
+  .qa-ring{position:relative;width:56px;height:56px;flex:0 0 auto;}
+  .qa-ring svg{transform:rotate(-90deg);}
+  .qa-ring-bg{fill:none;stroke:#E7E3D8;stroke-width:6;}
+  .qa-ring-fg{fill:none;stroke:var(--accent);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .4s ease;}
+  .qa-ring-num{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:var(--accent-dark);}
+  .qa-name-field{flex:1;}
+  .qa-label{font-size:12px;font-weight:700;color:var(--ink-soft);display:block;margin-bottom:5px;}
+  .qa-input,.qa-textarea,.qa-select{width:100%;border:1px solid var(--border);border-radius:9px;padding:9px 11px;font-size:14px;background:#FBFAF7;color:var(--ink);font-family:inherit;}
+  .qa-input:focus,.qa-textarea:focus,.qa-select:focus{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent);}
+  .qa-field{margin-bottom:12px;}
+  textarea.qa-textarea{resize:vertical;min-height:56px;}
+
+  .qa-add-btn{width:100%;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:11px 0;font-size:14px;font-weight:700;cursor:pointer;margin-top:4px;}
+  .qa-add-btn:hover{background:var(--accent-dark);}
+  .qa-add-btn:disabled{background:#B9C4BE;cursor:not-allowed;}
+
+  .qa-list-head{display:flex;justify-content:space-between;align-items:baseline;margin:22px 0 10px;}
+  .qa-list-title{font-size:14px;font-weight:800;}
+  .qa-list-count{font-size:12px;color:var(--ink-soft);}
+
+  .qa-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:10px;}
+  .qa-item-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px;}
+  .qa-meta{font-size:11px;color:var(--ink-soft);font-weight:700;}
+  .qa-q-block{display:flex;gap:8px;align-items:flex-start;}
+  .qa-tag{flex:0 0 auto;font-size:11px;font-weight:800;padding:3px 9px;border-radius:20px;height:20px;line-height:14px;}
+  .qa-tag.Q{background:var(--q-bg);color:var(--q-tag);}
+  .qa-tag.A{background:var(--a-bg);color:var(--accent-dark);}
+  .qa-q-text{font-size:14.5px;font-weight:700;flex:1;padding-top:1px;white-space:pre-wrap;word-break:break-word;}
+  .qa-a-text{font-size:13.5px;color:var(--ink-soft);flex:1;padding-top:1px;white-space:pre-wrap;word-break:break-word;}
+  .qa-a-text.empty{color:#B5502F;font-weight:600;}
+  .qa-divider{height:1px;background:var(--border);margin:10px 0;}
+  .qa-q-section{margin-bottom:0;}
+  .qa-a-section{background:#F7F9F8;border-radius:9px;padding:9px 11px;}
+  .qa-answer-input{margin-top:10px;}
+  .qa-answer-input textarea{min-height:44px;}
+  .qa-save-answer{margin-top:6px;border:1px solid var(--accent);background:#fff;color:var(--accent-dark);border-radius:8px;padding:6px 12px;font-size:12.5px;font-weight:700;cursor:pointer;}
+  .qa-save-answer:hover{background:var(--a-bg);}
+  .qa-del{border:none;background:none;color:var(--ink-soft);cursor:pointer;font-size:11.5px;font-weight:700;}
+  .qa-del:hover{color:var(--wait);}
+  .qa-status{font-size:11px;font-weight:800;padding:2px 8px;border-radius:20px;white-space:nowrap;}
+  .qa-status.done{background:var(--a-bg);color:var(--accent-dark);}
+  .qa-status.wait{background:#F6E7E0;color:var(--wait);}
+
+  .qa-empty{font-size:13px;color:var(--ink-soft);text-align:center;padding:20px 0;}
+
+  .qa-stat-row{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+  .qa-stat{flex:1;min-width:100px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;}
+  .qa-stat-num{font-size:22px;font-weight:800;}
+  .qa-stat-label{font-size:11px;color:var(--ink-soft);font-weight:700;}
+
+  .qa-toolbar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+  .qa-btn-secondary{border:1px solid var(--border);background:var(--surface);border-radius:9px;padding:8px 12px;font-size:12.5px;font-weight:700;cursor:pointer;color:var(--ink);}
+  .qa-btn-secondary:hover{border-color:var(--accent);color:var(--accent-dark);}
+  .qa-filter-select{border:1px solid var(--border);border-radius:9px;padding:8px 10px;font-size:12.5px;background:var(--surface);}
+
+  /* 관리자 로그인 게이트 */
+  .qa-gate{max-width:360px;margin:10px auto 0;text-align:center;}
+  .qa-gate .qa-card{padding:22px 20px;}
+  .qa-gate-title{font-size:15px;font-weight:800;margin-bottom:4px;}
+  .qa-gate-sub{font-size:12.5px;color:var(--ink-soft);margin-bottom:14px;}
+  .qa-gate input{margin-bottom:10px;text-align:center;}
+  .qa-logout{float:right;}
+
+  .qa-toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--accent-dark);color:#fff;padding:9px 16px;border-radius:20px;font-size:12.5px;font-weight:700;opacity:0;transition:opacity .25s ease;pointer-events:none;z-index:50;}
+  .qa-toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<div class="qa-root">
+  <div class="qa-wrap">
+    <div class="qa-eyebrow">총무팀 · 챗봇 문의 Q&amp;A</div>
+    <h1 class="qa-title">챗봇 문의사항 Q&amp;A</h1>
+    <p class="qa-sub">궁금하거나 불편했던 점을 질문(Q)으로 남겨주세요. 총무팀이 답변(A)을 달아드립니다.</p>
+    <div class="qa-conn" id="connBadge"><span class="dot"></span><span id="connText">연결 확인 중…</span></div>
+
+    <div class="qa-tabs">
+      <button class="qa-tab active" data-tab="ask">질문 등록</button>
+      <button class="qa-tab" data-tab="all">전체 Q&amp;A / 답변관리</button>
+    </div>
+
+    <!-- 질문 등록 탭 -->
+    <div id="tab-ask">
+      <div class="qa-card">
+        <div class="qa-name-row">
+          <div class="qa-ring">
+            <svg width="56" height="56" viewBox="0 0 56 56">
+              <circle class="qa-ring-bg" cx="28" cy="28" r="23"></circle>
+              <circle id="ringFg" class="qa-ring-fg" cx="28" cy="28" r="23" stroke-dasharray="144.5" stroke-dashoffset="144.5"></circle>
+            </svg>
+            <div class="qa-ring-num" id="ringNum">0</div>
+          </div>
+          <div class="qa-name-field">
+            <label class="qa-label">이름</label>
+            <input id="qaName" class="qa-input" placeholder="예: 홍서윤" />
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-field" style="margin-bottom:0;">
+          <label class="qa-label">챗봇에 대한 질문 / 문의사항</label>
+          <textarea id="qaQuestion" class="qa-textarea" placeholder="예: 연차 신청할 때 날짜를 잘못 입력하면 수정이 안 되는데 어떻게 고쳐야 하나요?"></textarea>
+        </div>
+        <button class="qa-add-btn" id="qaAddBtn">질문 등록하기</button>
+      </div>
+
+      <div class="qa-list-head">
+        <div class="qa-list-title">내가 등록한 질문</div>
+        <div class="qa-list-count" id="myCount">0건</div>
+      </div>
+      <div id="myList"></div>
+    </div>
+
+    <!-- 전체 Q&A / 답변관리 탭 -->
+    <div id="tab-all" style="display:none;">
+      <!-- 관리자 로그인 게이트 -->
+      <div class="qa-gate" id="adminGate">
+        <div class="qa-card">
+          <div class="qa-gate-title">🔒 총무팀 답변관리</div>
+          <div class="qa-gate-sub">답변 등록·삭제는 총무팀만 가능합니다.<br/>비밀번호를 입력해 주세요.</div>
+          <input id="adminPw" class="qa-input" type="password" placeholder="비밀번호" />
+          <button class="qa-add-btn" id="adminLoginBtn" style="margin-top:0;">입장하기</button>
+        </div>
+      </div>
+
+      <!-- 관리자 콘텐츠 -->
+      <div id="adminContent" style="display:none;">
+        <div style="overflow:hidden;margin-bottom:6px;">
+          <button class="qa-btn-secondary qa-logout" id="adminLogout">로그아웃</button>
+        </div>
+        <div class="qa-stat-row" id="statRow"></div>
+        <div class="qa-toolbar">
+          <select id="filterName" class="qa-filter-select"><option value="">전체 작성자</option></select>
+          <select id="filterStatus" class="qa-filter-select">
+            <option value="">전체 상태</option>
+            <option value="wait">답변대기</option>
+            <option value="done">답변완료</option>
+          </select>
+          <button class="qa-btn-secondary" id="exportCsv">CSV 다운로드</button>
+        </div>
+        <div id="allList"></div>
+      </div>
+    </div>
+  </div>
+  <div class="qa-toast" id="toast"></div>
+</div>
+
+<script type="module">
+/* ====================================================================
+   ① Firebase 설정 — 아래 값을 본인 Firebase 프로젝트 값으로 바꾸세요.
+      (Firebase 콘솔 → 프로젝트 설정 → "내 앱" → firebaseConfig 통째로 붙여넣기)
+      ※ 비워둬도 페이지는 정상적으로 열립니다.
+        (설정 전에는 이 브라우저에만 저장 — 공유는 설정 후부터)
+   ==================================================================== */
+const firebaseConfig = {
+  apiKey: "여기에_API_KEY",
+  authDomain: "여기에.firebaseapp.com",
+  projectId: "여기에_PROJECT_ID",
+  storageBucket: "여기에.appspot.com",
+  messagingSenderId: "여기에_SENDER_ID",
+  appId: "여기에_APP_ID"
+};
+
+/* ② 답변관리(총무팀) 탭 비밀번호 — 총무팀에게만 알려주세요. */
+const ADMIN_PASSWORD = "chongmu1234";
+
+/* Firestore 컬렉션 이름 */
+const COLLECTION = "qna_entries";
+/* ==================================================================== */
+
+const LS_KEY = "qna_entries";
+const ADMIN_SESSION_KEY = "qna_admin_ok";
+
+const firebaseConfigured =
+  firebaseConfig.apiKey && !firebaseConfig.apiKey.includes("여기에");
+
+let db = null, fs = null, colRef = null, useFirebase = false;
+let entries = [];
+let unsub = null;
+
+const $ = (id) => document.getElementById(id);
+const nameInput = $('qaName');
+const questionInput = $('qaQuestion');
+
+const ringLen = 144.5;
+const ringTarget = 20;
+
+/* ---------- 연결 배지 ---------- */
+function setConn(live, text){
+  const b = $('connBadge');
+  b.classList.toggle('live', !!live);
+  $('connText').textContent = text;
+}
+
+/* ---------- 유틸 ---------- */
+function showToast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1600);
+}
+function escapeHtml(s){
+  return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function fmtDate(ts){
+  try{ return new Date(ts).toLocaleString('ko-KR'); }catch{ return '-'; }
+}
+
+/* ---------- 데이터 계층 (Firebase 또는 localStorage) ---------- */
+async function initFirebase(){
+  if(!firebaseConfigured) return false;
+  try{
+    const appMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+    fs = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+    const app = appMod.initializeApp(firebaseConfig);
+    db = fs.getFirestore(app);
+    colRef = fs.collection(db, COLLECTION);
+    return true;
+  }catch(e){
+    console.warn("Firebase 연결 실패 — 로컬 저장으로 대체합니다:", e);
+    return false;
+  }
+}
+
+function loadLocal(){
+  try{ entries = JSON.parse(localStorage.getItem(LS_KEY) || '[]'); }
+  catch{ entries = []; }
+  entries.sort((a,b)=>a.ts-b.ts);
+}
+function saveLocal(){
+  localStorage.setItem(LS_KEY, JSON.stringify(entries));
+}
+
+async function addEntry(entry){
+  if(useFirebase){
+    await fs.addDoc(colRef, {
+      name: entry.name, question: entry.question, answer: '', ts: entry.ts
+    });
+  }else{
+    entries.push(entry);
+    saveLocal();
+    renderAll();
+  }
+}
+async function updateAnswer(id, answer){
+  if(useFirebase){
+    await fs.updateDoc(fs.doc(db, COLLECTION, id), { answer, answeredAt: Date.now() });
+  }else{
+    const idx = entries.findIndex(e=>e.id===id);
+    if(idx>-1){ entries[idx].answer = answer; saveLocal(); renderAll(); }
+  }
+}
+async function deleteEntry(id){
+  if(useFirebase){
+    await fs.deleteDoc(fs.doc(db, COLLECTION, id));
+  }else{
+    entries = entries.filter(e=>e.id!==id);
+    saveLocal();
+    renderAll();
+  }
+}
+
+function subscribe(){
+  if(useFirebase){
+    const q = fs.query(colRef, fs.orderBy('ts','asc'));
+    unsub = fs.onSnapshot(q, (snap)=>{
+      entries = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+      renderAll();
+    }, (err)=>{
+      console.warn("실시간 수신 오류:", err);
+      showToast('데이터 수신 중 오류가 발생했어요.');
+    });
+  }
+}
+
+/* ---------- 화면 그리기 ---------- */
+function renderRing(count){
+  const pct = Math.min(count / ringTarget, 1);
+  const offset = ringLen * (1 - pct);
+  $('ringFg').setAttribute('stroke-dashoffset', offset);
+  $('ringNum').textContent = count;
+  $('ringFg').style.stroke = count >= ringTarget ? '#2F6F62' : (count >= ringTarget*0.5 ? '#C79A3A' : '#B5502F');
+}
+
+function renderMyList(){
+  const name = nameInput.value.trim();
+  const mine = name ? entries.filter(e => e.name === name) : [];
+  renderRing(mine.length);
+  $('myCount').textContent = mine.length + '건';
+  const list = $('myList');
+  if(!name){
+    list.innerHTML = '<div class="qa-empty">이름을 입력하면 내가 등록한 질문이 여기에 표시돼요.</div>';
+    return;
+  }
+  if(mine.length === 0){
+    list.innerHTML = '<div class="qa-empty">아직 등록한 질문이 없어요. 위에 질문을 남겨보세요.</div>';
+    return;
+  }
+  list.innerHTML = mine.slice().reverse().map(e => `
+    <div class="qa-item">
+      <div class="qa-item-top">
+        <span class="qa-meta">${fmtDate(e.ts)}</span>
+        <span class="qa-status ${e.answer ? 'done' : 'wait'}">${e.answer ? '답변완료' : '답변대기'}</span>
+      </div>
+      <div class="qa-q-section">
+        <div class="qa-q-block"><span class="qa-tag Q">Q</span><div class="qa-q-text">${escapeHtml(e.question)}</div></div>
+      </div>
+      <div class="qa-divider"></div>
+      <div class="qa-a-section">
+        <div class="qa-q-block"><span class="qa-tag A">A</span><div class="qa-a-text ${e.answer ? '' : 'empty'}">${e.answer ? escapeHtml(e.answer) : '아직 답변이 등록되지 않았어요.'}</div></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderStats(){
+  const names = Array.from(new Set(entries.map(e=>e.name))).sort();
+  const filterName = $('filterName');
+  const curVal = filterName.value;
+  filterName.innerHTML = '<option value="">전체 작성자</option>' + names.map(n=>`<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+  filterName.value = curVal;
+
+  const total = entries.length;
+  const done = entries.filter(e=>e.answer).length;
+  const wait = total - done;
+
+  $('statRow').innerHTML = `
+    <div class="qa-stat"><div class="qa-stat-num">${total}</div><div class="qa-stat-label">전체 질문</div></div>
+    <div class="qa-stat"><div class="qa-stat-num" style="color:#2F6F62;">${done}</div><div class="qa-stat-label">답변완료</div></div>
+    <div class="qa-stat"><div class="qa-stat-num" style="color:#B5502F;">${wait}</div><div class="qa-stat-label">답변대기</div></div>
+    <div class="qa-stat"><div class="qa-stat-num">${names.length}</div><div class="qa-stat-label">참여 인원</div></div>
+  `;
+}
+
+function renderAllList(){
+  if(!isAdmin()) return;
+  renderStats();
+  const fn = $('filterName').value;
+  const fs2 = $('filterStatus').value;
+  const filtered = entries.filter(e => {
+    if(fn && e.name!==fn) return false;
+    if(fs2 === 'wait' && e.answer) return false;
+    if(fs2 === 'done' && !e.answer) return false;
+    return true;
+  });
+
+  const list = $('allList');
+  if(filtered.length === 0){
+    list.innerHTML = '<div class="qa-empty">해당 조건의 질문이 없어요.</div>';
+    return;
+  }
+  list.innerHTML = filtered.slice().reverse().map(e => `
+    <div class="qa-item" data-id="${e.id}">
+      <div class="qa-item-top">
+        <span class="qa-meta">${escapeHtml(e.name)} · ${fmtDate(e.ts)}</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="qa-status ${e.answer ? 'done' : 'wait'}">${e.answer ? '답변완료' : '답변대기'}</span>
+          <button class="qa-del" data-del="${e.id}">삭제</button>
+        </div>
+      </div>
+      <div class="qa-q-section">
+        <div class="qa-q-block"><span class="qa-tag Q">Q</span><div class="qa-q-text">${escapeHtml(e.question)}</div></div>
+      </div>
+      <div class="qa-divider"></div>
+      <div class="qa-a-section">
+        <div class="qa-answer-input" style="margin-top:0;">
+          <textarea class="qa-textarea" data-answer-for="${e.id}" placeholder="답변을 입력하세요">${escapeHtml(e.answer)}</textarea>
+          <button class="qa-save-answer" data-save-for="${e.id}">답변 저장</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderAll(){
+  renderMyList();
+  renderAllList();
+}
+
+/* ---------- 관리자 게이트 ---------- */
+function isAdmin(){
+  return sessionStorage.getItem(ADMIN_SESSION_KEY) === '1';
+}
+function applyAdminView(){
+  const ok = isAdmin();
+  $('adminGate').style.display = ok ? 'none' : '';
+  $('adminContent').style.display = ok ? '' : 'none';
+  if(ok) renderAllList();
+}
+
+$('adminLoginBtn').addEventListener('click', ()=>{
+  const pw = $('adminPw').value;
+  if(pw === ADMIN_PASSWORD){
+    sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
+    $('adminPw').value = '';
+    applyAdminView();
+    showToast('총무팀 답변관리에 입장했어요.');
+  }else{
+    showToast('비밀번호가 올바르지 않아요.');
+    $('adminPw').select();
+  }
+});
+$('adminPw').addEventListener('keydown', (e)=>{ if(e.key==='Enter') $('adminLoginBtn').click(); });
+$('adminLogout').addEventListener('click', ()=>{
+  sessionStorage.removeItem(ADMIN_SESSION_KEY);
+  applyAdminView();
+  showToast('로그아웃되었어요.');
+});
+
+/* ---------- 탭 전환 ---------- */
+document.querySelectorAll('.qa-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.qa-tab').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const tab = btn.dataset.tab;
+    $('tab-ask').style.display = tab === 'ask' ? '' : 'none';
+    $('tab-all').style.display = tab === 'all' ? '' : 'none';
+    if(tab === 'all') applyAdminView();
+  });
+});
+
+nameInput.addEventListener('input', renderMyList);
+
+/* ---------- 질문 등록 ---------- */
+$('qaAddBtn').addEventListener('click', async ()=>{
+  const name = nameInput.value.trim();
+  const question = questionInput.value.trim();
+  if(!name){ showToast('이름을 먼저 입력해 주세요.'); nameInput.focus(); return; }
+  if(!question){ showToast('질문 내용을 입력해 주세요.'); questionInput.focus(); return; }
+
+  const entry = {
+    id: Date.now() + '-' + Math.random().toString(36).slice(2,7),
+    name, question, answer: '', ts: Date.now()
+  };
+
+  $('qaAddBtn').disabled = true;
+  try{
+    await addEntry(entry);
+    questionInput.value = '';
+    showToast('질문이 등록되었어요.');
+    questionInput.focus();
+  }catch(e){
+    console.warn(e);
+    showToast('등록 중 오류가 발생했어요. 다시 시도해 주세요.');
+  }finally{
+    $('qaAddBtn').disabled = false;
+  }
+});
+
+/* ---------- 답변 저장 / 삭제 (관리자) ---------- */
+$('allList').addEventListener('click', async (e)=>{
+  const delId = e.target.getAttribute('data-del');
+  const saveId = e.target.getAttribute('data-save-for');
+  if(delId){
+    if(!confirm('이 질문을 삭제할까요?')) return;
+    try{ await deleteEntry(delId); showToast('삭제되었어요.'); }
+    catch(err){ console.warn(err); showToast('삭제 중 오류가 발생했어요.'); }
+    return;
+  }
+  if(saveId){
+    const ta = document.querySelector(`textarea[data-answer-for="${saveId}"]`);
+    const answerText = ta ? ta.value.trim() : '';
+    try{ await updateAnswer(saveId, answerText); showToast('답변이 저장되었어요.'); }
+    catch(err){ console.warn(err); showToast('저장 중 오류가 발생했어요.'); }
+  }
+});
+
+$('filterName').addEventListener('change', renderAllList);
+$('filterStatus').addEventListener('change', renderAllList);
+
+/* ---------- CSV 다운로드 ---------- */
+$('exportCsv').addEventListener('click', ()=>{
+  const header = ['작성자','질문(Q)','답변(A)','상태','등록시각'];
+  const rows = entries.map(e => [
+    e.name, e.question, e.answer, e.answer ? '답변완료' : '답변대기', fmtDate(e.ts)
+  ]);
+  const csv = [header, ...rows].map(r =>
+    r.map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(',')
+  ).join('\n');
+  const blob = new Blob(['﻿' + csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '챗봇_문의QA_전체.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
+/* ---------- 초기화 ---------- */
+(async function init(){
+  useFirebase = await initFirebase();
+  if(useFirebase){
+    setConn(true, '실시간 공유 연결됨');
+    subscribe();
+  }else{
+    setConn(false, firebaseConfigured ? '연결 실패 · 이 브라우저에만 저장' : '설정 전 · 이 브라우저에만 저장');
+    loadLocal();
+    renderAll();
+  }
+  applyAdminView();
+})();
+</script>
+</body>
+</html>
